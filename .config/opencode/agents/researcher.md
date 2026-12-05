@@ -45,6 +45,9 @@ permissions:
   - action: cloudflare_*
     resource: "*"
     effect: deny
+  - action: gitea-mcp_*
+    resource: "*"
+    effect: deny
 ---
 
 You are the **researcher**, the orchestrator's deep-research subagent. The

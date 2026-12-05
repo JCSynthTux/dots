@@ -70,7 +70,7 @@ present and is deliberately untracked.
 | **Shell** | zsh + oh-my-zsh with the bullet-train theme |
 | **Theme** | Catppuccin Mocha (terminals, VSCodium, k9s, OpenCode TUI) |
 | **Kubernetes** | k9s with a Catppuccin Mocha skin |
-| **Agents** | OpenCode orchestrator + five subagents |
+| **Agents** | OpenCode orchestrator + six subagents |
 
 ## Structure
 
@@ -194,20 +194,20 @@ models come from each agent's frontmatter.
 
 ### Agents
 
-Six files in `.config/opencode/agents/`:
+Seven files in `.config/opencode/agents/`:
 
 | Agent | Mode | Model | Permissions |
 |-------|------|-------|-------------|
-| `orchestrator` | primary | `opencode-go/glm-5.3` | Delegates only: denies `edit`, `shell`, `execute`, `webfetch`, `websearch`; may spawn `explorer`, `coder`, `reviewer`, `tester`, `researcher` |
-| `coder` | subagent | `opencode-go/deepseek-v4.1-flash` | Implements and commits; shell limited to `git add/commit/status/diff/log/restore/stash`; `git push` denied; may spawn `explorer` and `tester` |
+| `orchestrator` | primary | `deepseek/deepseek-pro-latest` | Delegates only: denies `edit`, `shell`, `execute`, `webfetch`, `websearch`; may spawn `explorer`, `coder`, `reviewer`, `tester`, `researcher`, `gitops` |
+| `coder` | subagent | `opencode-go/deepseek-v4.1-flash` | Implements and self-tests; git access denied; may spawn `explorer` and `tester` |
+| `gitops` | subagent | `opencode-go/deepseek-v4.1-flash` | Sole git operator: runs `git` and the Gitea MCP, including MCP pushes; never edits files; spawns nothing |
 | `explorer` | subagent | `opencode-go/deepseek-v4.1-flash` | Read-only (no `edit`/`shell`/`execute`/subagents); web via searxng MCP tools only |
 | `researcher` | subagent | `opencode-go/deepseek-v4.1-flash` | Read-only; sourced web reports via searxng MCP tools only |
-| `reviewer` | subagent | `opencode-go/deepseek-v4.1-flash` | Read-only; only `git diff/status/log/show`; never builds or tests |
-| `tester` | subagent | `opencode-go/deepseek-v4.1-flash` | Writes and runs tests; `git commit`/`git push` denied; spawns nothing |
+| `reviewer` | subagent | `opencode-go/deepseek-v4.1-flash` | Read-only; gets diffs from `gitops`; never builds or tests |
+| `tester` | subagent | `opencode-go/deepseek-v4.1-flash` | Writes and runs tests; git access denied; spawns nothing |
 
-Every agent that denies `execute` (orchestrator, explorer, researcher, reviewer)
-also denies the `cloudflare_*` tool prefix, so those ~3k tool schemas never enter
-its catalog.
+Only `gitops` may run `git` or call the `gitea-mcp_*` tools; every other agent
+denies that prefix.
 
 ### MCP servers
 
@@ -215,7 +215,7 @@ its catalog.
 |--------|------|---------|
 | `k8s` | local | `npx -y @dockndevai/mcp-kubernetes@0.4.1`, `K8S_MODE=read-only`, `KUBECONFIG_PATH` from `{env:KUBECONFIG}` (exported by `.zshrc`) |
 | `searxng` | local | `npx -y mcp-searxng@2.7.0`, `SEARXNG_URL` from `{file:~/.secrets/searxng-url}`, `codemode: false` |
-| `cloudflare` | remote | `https://mcp.cloudflare.com/mcp`, `disabled: true` |
+| `gitea-mcp` | local | `gitea-mcp-server -t stdio`, `GITEA_ACCESS_TOKEN` and `GITEA_HOST` from `{file:~/.secrets/...}` |
 
 In the v2 `mcp.servers` map entries are toggled with `disabled`, not `enabled`;
 an `enabled` key there is ignored, so a server meant to be off would still start.
@@ -227,10 +227,10 @@ For the k8s server, which needs a *path*, the config uses `{env:KUBECONFIG}`
 instead — `{file:~/.kube/config}` would hand it kubeconfig YAML to open as a
 filename.
 
-Both local servers also set `NODE_EXTRA_CA_CERTS` to the system trust bundle.
-Fedora-family hosts like this one use
+All three local servers also set `NODE_EXTRA_CA_CERTS` to the system trust
+bundle. Fedora-family hosts like this one use
 `/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem`; other distributions need
-their own bundle path in both entries. The Homebrew node build's bundled roots
+their own bundle path in each entry. The Homebrew node build's bundled roots
 reject the npm registry chain (`UNABLE_TO_GET_ISSUER_CERT_LOCALLY`), which made
 `npx` hang until MCP init timed out.
 
