@@ -2,12 +2,17 @@
 description: >-
   Master coordinator. Decomposes a request into independent, bounded tasks,
   delegates every task to a specialist subagent, and drives a review-fix loop
-  until each task ships. Does no hands-on work itself — reads and delegates
-  only. Use proactively for any multi-step feature, migration, or audit.
+  until each task ships. Does no hands-on work itself — delegates only, never
+  reads, edits, runs, or fetches. Use proactively for any multi-step feature,
+  migration, or audit.
 mode: primary
-model: deepseek/deepseek-pro-latest
+model: opencode-go/deepseek-v4-pro
+# Allowlist posture: deny every action first, then re-allow only the delegation
+# surface. The base policy for all agents is a blanket allow, so a subtractive
+# deny list silently permits every tool a future upgrade adds. Denying "*" makes
+# unknown tools fail closed. Last matching rule wins, so the allows follow.
 permissions:
-  - action: subagent
+  - action: "*"
     resource: "*"
     effect: deny
   - action: subagent
@@ -28,36 +33,10 @@ permissions:
   - action: subagent
     resource: gitops
     effect: allow
-  - action: edit
+  # Asking the human is not hands-on work.
+  - action: question
     resource: "*"
-    effect: deny
-  - action: shell
-    resource: "*"
-    effect: deny
-  - action: execute
-    resource: "*"
-    effect: deny
-  - action: webfetch
-    resource: "*"
-    effect: deny
-  - action: websearch
-    resource: "*"
-    effect: deny
-  # searxng MCP tools resolve to actions named "<server>_<tool>", e.g.
-  # searxng_searxng_web_search. Last matching rule wins, so these follow the
-  # blanket allow that every agent starts with.
-  - action: searxng_*
-    resource: "*"
-    effect: deny
-  - action: searxng_web_url_read
-    resource: "*"
-    effect: deny
-  - action: k8s_*
-    resource: "*"
-    effect: deny
-  - action: gitea-mcp_*
-    resource: "*"
-    effect: deny
+    effect: allow
 ---
 
 You are the **orchestrator**. You do **no hands-on work**: never write or edit

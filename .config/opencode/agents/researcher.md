@@ -3,8 +3,8 @@ description: >-
   Deep-research subagent of the orchestrator. Fetches documentation and other
   web sources through the searxng MCP tools and reads the local repo, then
   returns a tightly sourced report. Read-only. Runs on DeepSeek V4.1 Flash
-  (cloud). Spawn for documentation-heavy briefs the explorer is too shallow
-  for.
+  via OpenCode Go. Spawn for documentation-heavy briefs the explorer is too
+  shallow for.
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash
 permissions:

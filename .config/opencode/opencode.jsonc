@@ -2,6 +2,14 @@
     "$schema": "https://opencode.ai/config.json",
     "websearch": false,
     "default_agent": "orchestrator",
+    "experimental": {
+        // coder may spawn explorer/tester, so nesting must reach 2. The default
+        // is 1, which silently blocks every subagent-spawns-subagent call.
+        "subagent_depth": 2
+    },
+    // Automations can schedule shell commands or prompts into other sessions,
+    // which routes around every agent permission rule. Not used here; off.
+    "automations": false,
     "mcp": {
         "servers": {
             "k8s": {

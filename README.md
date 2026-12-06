@@ -198,10 +198,10 @@ Seven files in `.config/opencode/agents/`:
 
 | Agent | Mode | Model | Permissions |
 |-------|------|-------|-------------|
-| `orchestrator` | primary | `deepseek/deepseek-pro-latest` | Delegates only: denies `edit`, `shell`, `execute`, `webfetch`, `websearch`; may spawn `explorer`, `coder`, `reviewer`, `tester`, `researcher`, `gitops` |
+| `orchestrator` | primary | `opencode-go/deepseek-v4-pro` | Allowlist: denies `*`, then allows only `subagent` for `explorer`/`coder`/`reviewer`/`tester`/`researcher`/`gitops` and `question`; no read, edit, shell, execute, web, or MCP |
 | `coder` | subagent | `opencode-go/deepseek-v4.1-flash` | Implements and self-tests; git access denied; may spawn `explorer` and `tester` |
 | `gitops` | subagent | `opencode-go/deepseek-v4.1-flash` | Sole git operator: runs `git` and the Gitea MCP, including MCP pushes; never edits files; spawns nothing |
-| `explorer` | subagent | `opencode-go/deepseek-v4.1-flash` | Read-only (no `edit`/`shell`/`execute`/subagents); web via searxng MCP tools only |
+| `explorer` | subagent | `opencode-go/hy4-flash` | Read-only (no `edit`/`shell`/`execute`/subagents); web via searxng MCP tools only |
 | `researcher` | subagent | `opencode-go/deepseek-v4.1-flash` | Read-only; sourced web reports via searxng MCP tools only |
 | `reviewer` | subagent | `opencode-go/deepseek-v4.1-flash` | Read-only; gets diffs from `gitops`; never builds or tests |
 | `tester` | subagent | `opencode-go/deepseek-v4.1-flash` | Writes and runs tests; git access denied; spawns nothing |
