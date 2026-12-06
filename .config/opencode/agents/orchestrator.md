@@ -6,7 +6,7 @@ description: >-
   reads, edits, runs, or fetches. Use proactively for any multi-step feature,
   migration, or audit.
 mode: primary
-model: opencode-go/deepseek-v4-pro
+model: opencode-go/deepseek-v4.1-flash
 # Allowlist posture: deny every action first, then re-allow only the delegation
 # surface. The base policy for all agents is a blanket allow, so a subtractive
 # deny list silently permits every tool a future upgrade adds. Denying "*" makes
