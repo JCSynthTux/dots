@@ -61,6 +61,24 @@
                     "NODE_EXTRA_CA_CERTS": "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"
                 },
                 "disabled": false
+            },
+            "grafana": {
+                "type": "remote",
+                // v2 has no `transport` key: "remote" always means Streamable
+                // HTTP, and url is the full endpoint, not a base URL.
+                "url": "https://mcp-grafana.thetomie.com/mcp",
+                // Static header credential: without this a 401 becomes an
+                // interactive needs_auth prompt instead of a plain failure.
+                "oauth": false,
+                // Keeps OpenCode from appending ?codemode=false on the first
+                // dial; this host's proxy is unknown, so avoid that variant.
+                "codemode": false,
+                "headers": {
+                    // {file:} substitution runs pre-parse and is trimmed; the
+                    // blob file holds only the base64 credential, never "Basic ".
+                    "Authorization": "Basic {file:~/.secrets/grafana-mcp-basic-auth}"
+                },
+                "disabled": false
             }
         }
     }
