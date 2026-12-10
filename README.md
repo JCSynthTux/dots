@@ -45,19 +45,26 @@ Apply the GNOME settings:
 ./.config/gnome/apply-settings.sh             # apply
 ```
 
-Optional, for OpenCode's websearch plugin (see [OpenCode](#opencode)):
+Optional secrets for OpenCode's websearch plugin and Grafana MCP (see
+[OpenCode](#opencode)):
 
 ```bash
 mkdir -p ~/.secrets
 printf '%s' 'https://user:pass@host' \
   > ~/.secrets/searxng-url    # no trailing newline
 chmod 600 ~/.secrets/searxng-url
+
+printf '%s' '<base64-user:pass>' \
+  > ~/.secrets/grafana-mcp-basic-auth    # no "Basic " prefix
+chmod 600 ~/.secrets/grafana-mcp-basic-auth
 ```
 
-The file holds a SearXNG basic-auth URL (`https://user:pass@host`); the
-websearch plugin reads it via `{file:}`. The k8s server takes its kubeconfig
-**path** from the `KUBECONFIG` environment variable that `.zshrc` exports, so no
-extra secret file is needed for it.
+The SearXNG file holds a basic-auth URL (`https://user:pass@host`); the
+websearch plugin reads it via `{file:}`. The Grafana file holds only the base64
+`user:pass` credential; the `Authorization` header value adds the `Basic `
+prefix. The k8s server takes its kubeconfig **path** from the `KUBECONFIG`
+environment variable that `.zshrc` exports, so no extra secret file is needed
+for it.
 
 Machine-specific env and secrets go in `~/.zshrc.local`, which is sourced if
 present and is deliberately untracked.
@@ -212,7 +219,9 @@ Seven files in `.config/opencode/agents/`:
 Only `gitops` may run `git` or call the `gitea-mcp_*` tools; every other agent
 denies that prefix. `gitops` and the deny-all `orchestrator` lack `websearch`
 and `webfetch`; the rest keep them, though only `explorer` and `researcher` are
-explicit allows.
+explicit allows. `explorer` and `researcher` are also the only agents allowed to
+call `grafana_*`; every other agent denies that prefix — `gitops`, `coder`,
+`tester`, and `reviewer` explicitly, `orchestrator` through its catch-all.
 
 ### MCP servers
 
@@ -220,17 +229,48 @@ explicit allows.
 |--------|------|---------|
 | `k8s` | local | `npx -y @dockndevai/mcp-kubernetes@0.4.1`, `K8S_MODE=read-only`, `KUBECONFIG_PATH` from `{env:KUBECONFIG}` (exported by `.zshrc`) |
 | `gitea-mcp` | local | `gitea-mcp-server -t stdio`, `GITEA_ACCESS_TOKEN` and `GITEA_HOST` from `{file:~/.secrets/...}` |
+| `grafana` | remote | `https://mcp-grafana.thetomie.com/mcp`, MCP Streamable HTTP, `Authorization: Basic` from `{file:~/.secrets/grafana-mcp-basic-auth}`, `oauth: false` |
 
 In the v2 `mcp.servers` map entries are toggled with `disabled`, not `enabled`;
 an `enabled` key there is ignored, so a server meant to be off would still start.
 
-`{file:...}` substitutes the file's **contents**, not its path, so the secret
-file must be `chmod 600` **and have no trailing newline**, or the URL is passed
-with a stray `\n` and the plugin fails. Substitution happens on the raw config
-text before JSON parsing, so it works inside `plugins[].options.url` too and the
-secret never enters the repo. For the k8s server, which needs a *path*, the
-config uses `{env:KUBECONFIG}` instead — `{file:~/.kube/config}` would hand it
-kubeconfig YAML to open as a filename.
+`{file:...}` substitutes the file's **contents**, not its path, so a secret
+file must be `chmod 600`; the SearXNG URL must also have no trailing newline,
+or it is passed with a stray `\n` and the plugin fails. Substitution happens
+on the raw config text before JSON parsing, so it works inside
+`plugins[].options.url` too and the secret never enters the repo. For the k8s
+server, which needs a *path*, the config uses `{env:KUBECONFIG}` instead —
+`{file:~/.kube/config}` would hand it kubeconfig YAML to open as a filename.
+
+The `grafana` entry is the only remote server. In v2 a remote server always
+speaks MCP Streamable HTTP: `type: "remote"` is the transport selector, there
+is no `transport` key, and `url` must be the absolute endpoint (`/mcp`), not a
+base URL. `oauth: false` is required in practice here — OAuth is on by default
+for remote servers, so with a static `Authorization` header a 401 would
+otherwise become an interactive `needs_auth` state instead of a plain failure.
+`codemode: false` stops OpenCode appending `?codemode=false` on the first dial;
+it retries the exact URL only on 400/404. `{file:}` works in `headers` values
+too, through the same pre-parse substitution, and those values are trimmed, so
+a trailing newline in `grafana-mcp-basic-auth` is harmless (unlike the SearXNG
+URL); it is still `chmod 600` because it is a credential. Upstream
+`grafana/mcp-grafana` expects `Bearer` tokens, so `Basic` here implies an auth
+proxy in front of this host, and the MCP tool set is not read-only unless the
+deployment is.
+
+The token is the backstop for the default write surface: it is Viewer-scoped,
+so the write tools upstream enables by default (`--disable-write` is what
+would remove them; the `api` category stays on) — `update_dashboard`,
+`create_folder`, alert-rule and annotation writes, and `grafana_api_request` —
+are exposed but refused by Grafana. That is not a hard boundary: folder
+permissions override the org role, and RBAC fixed-role grants on the service
+account can add write actions, so a Viewer can still write in specific places.
+The raw datasource query tools (`query_sql`, `query_influxdb`,
+`query_datasource`) are a separate exception, running with the datasource's
+own DB credentials rather than the Viewer token, so their write potential
+depends on each datasource's configuration. Visibility is not permission:
+write tools may be listed because the read actions a Viewer holds gate what
+shows up. Tool availability is only observable via MCP `tools/list`, so check
+`opencode mcp list` or an authenticated client rather than trusting the URL.
 
 Both local servers also set `NODE_EXTRA_CA_CERTS` to the system trust bundle.
 Fedora-family hosts like this one use
