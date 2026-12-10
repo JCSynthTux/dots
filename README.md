@@ -45,7 +45,7 @@ Apply the GNOME settings:
 ./.config/gnome/apply-settings.sh             # apply
 ```
 
-Optional, for OpenCode's MCP servers (see [OpenCode](#opencode)):
+Optional, for OpenCode's websearch plugin (see [OpenCode](#opencode)):
 
 ```bash
 mkdir -p ~/.secrets
@@ -53,8 +53,10 @@ printf '...' > ~/.secrets/searxng-url    # no trailing newline
 chmod 600 ~/.secrets/searxng-url
 ```
 
-The k8s server takes its kubeconfig **path** from the `KUBECONFIG` environment
-variable that `.zshrc` exports, so no extra secret file is needed for it.
+The file holds a SearXNG basic-auth URL (`https://user:pass@host`); the
+websearch plugin reads it via `{file:}`. The k8s server takes its kubeconfig
+**path** from the `KUBECONFIG` environment variable that `.zshrc` exports, so no
+extra secret file is needed for it.
 
 Machine-specific env and secrets go in `~/.zshrc.local`, which is sourced if
 present and is deliberately untracked.
@@ -188,9 +190,9 @@ use a different socket path.
 
 ## OpenCode
 
-`.config/opencode/opencode.jsonc` sets `default_agent` to `orchestrator`,
-disables the built-in `websearch`, and declares no provider or model block —
-models come from each agent's frontmatter.
+`.config/opencode/opencode.jsonc` sets `default_agent` to `orchestrator`, points
+the built-in `websearch` tool at the `searxng` provider, and declares no
+provider or model block — models come from each agent's frontmatter.
 
 ### Agents
 
@@ -201,20 +203,20 @@ Seven files in `.config/opencode/agents/`:
 | `orchestrator` | primary | `opencode-go/deepseek-v4.1-flash` | Allowlist: denies `*`, then allows only `subagent` for `explorer`/`coder`/`reviewer`/`tester`/`researcher`/`gitops` and `question`; no read, edit, shell, execute, web, or MCP |
 | `coder` | subagent | `opencode-go/deepseek-v4.1-flash` | Implements and self-tests; git access denied; may spawn `explorer` and `tester` |
 | `gitops` | subagent | `opencode-go/deepseek-v4.1-flash` | Sole git operator: runs `git` and the Gitea MCP, including MCP pushes; never edits files; spawns nothing |
-| `explorer` | subagent | `opencode-go/hy4-flash` | Read-only (no `edit`/`shell`/`execute`/subagents); web via searxng MCP tools only |
-| `researcher` | subagent | `opencode-go/deepseek-v4.1-flash` | Read-only; sourced web reports via searxng MCP tools only |
+| `explorer` | subagent | `opencode-go/hy4-flash` | Read-only (no `edit`/`shell`/`execute`/subagents); web via the built-in `websearch` and `webfetch` tools |
+| `researcher` | subagent | `opencode-go/deepseek-v4.1-flash` | Read-only; sourced web reports via `websearch` and `webfetch` |
 | `reviewer` | subagent | `opencode-go/deepseek-v4.1-flash` | Read-only; gets diffs from `gitops`; never builds or tests |
 | `tester` | subagent | `opencode-go/deepseek-v4.1-flash` | Writes and runs tests; git access denied; spawns nothing |
 
 Only `gitops` may run `git` or call the `gitea-mcp_*` tools; every other agent
-denies that prefix.
+denies that prefix. Conversely, `gitops` denies both `websearch` and `webfetch`,
+so only the read-only agents reach the network.
 
 ### MCP servers
 
 | Server | Type | Details |
 |--------|------|---------|
 | `k8s` | local | `npx -y @dockndevai/mcp-kubernetes@0.4.1`, `K8S_MODE=read-only`, `KUBECONFIG_PATH` from `{env:KUBECONFIG}` (exported by `.zshrc`) |
-| `searxng` | local | `npx -y mcp-searxng@2.7.0`, `SEARXNG_URL` from `{file:~/.secrets/searxng-url}`, `codemode: false` |
 | `gitea-mcp` | local | `gitea-mcp-server -t stdio`, `GITEA_ACCESS_TOKEN` and `GITEA_HOST` from `{file:~/.secrets/...}` |
 
 In the v2 `mcp.servers` map entries are toggled with `disabled`, not `enabled`;
@@ -222,17 +224,52 @@ an `enabled` key there is ignored, so a server meant to be off would still start
 
 `{file:...}` substitutes the file's **contents**, not its path, so the secret
 file must be `chmod 600` **and have no trailing newline**, or the URL is passed
-with a stray `\n` and the server fails. It lives outside the repo on purpose.
-For the k8s server, which needs a *path*, the config uses `{env:KUBECONFIG}`
-instead — `{file:~/.kube/config}` would hand it kubeconfig YAML to open as a
-filename.
+with a stray `\n` and the plugin fails. Substitution happens on the raw config
+text before JSON parsing, so it works inside `plugins[].options.url` too and the
+secret never enters the repo. For the k8s server, which needs a *path*, the
+config uses `{env:KUBECONFIG}` instead — `{file:~/.kube/config}` would hand it
+kubeconfig YAML to open as a filename.
 
-All three local servers also set `NODE_EXTRA_CA_CERTS` to the system trust
-bundle. Fedora-family hosts like this one use
+Both local servers also set `NODE_EXTRA_CA_CERTS` to the system trust bundle.
+Fedora-family hosts like this one use
 `/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem`; other distributions need
 their own bundle path in each entry. The Homebrew node build's bundled roots
 reject the npm registry chain (`UNABLE_TO_GET_ISSUER_CERT_LOCALLY`), which made
 `npx` hang until MCP init timed out.
+
+### Plugins
+
+| Package | Options | What |
+|---------|---------|------|
+| `opencode-plugin-searxng@0.1.1` | `url` = `{file:~/.secrets/searxng-url}` | Registers the `searxng` websearch provider behind the built-in `websearch` tool |
+
+The plugin is a websearch **provider**, not a tool pack: it registers no tools
+of its own and only backs the built-in `websearch` tool. It has no equivalents
+of the old `web_url_read`/`search_suggestions`/`instance_info` helpers — URL
+reading is the built-in `webfetch`. SearXNG must allow JSON output
+(`search.formats` includes `json`), or searches return 403.
+
+OpenCode installs the plugin at server startup from `plugins`; no `bun install`
+or `npm install` step is needed. To install it globally instead of via this
+repo, run `opencode plugin add opencode-plugin-searxng@0.1.1`; a bare name
+stays on its installed version, while `opencode-plugin-searxng@latest` opts
+into auto-updating. This repo pins `@0.1.1` deliberately: that build is
+audited and the package ships without npm provenance attestation, so
+upgrading should be a manual, reviewed bump, not a floating `latest`.
+
+The plugin reads `options.url`, falling back to the `SEARXNG_URL` environment
+variable **of the OpenCode service** — not your shell, since the service is a
+separate process; `opencode service set env SEARXNG_URL ...` sets it there.
+`options.url` is set here, so no service env plumbing is needed.
+`options.baseURL` belongs to the other implementation of the same name and is
+silently ignored.
+
+Caveat: the npm tarball `opencode-plugin-searxng@0.1.1` is **not** the same
+code as the GitHub repo of that name (different author, different API). The npm
+package has no install scripts, no dependencies, no telemetry, and a single
+outbound destination (the configured SearXNG URL); its source is one ~5.9 KB
+file. It ships without npm provenance attestation and has a single personal
+maintainer, so review it before upgrading.
 
 ### TUI + skills
 
