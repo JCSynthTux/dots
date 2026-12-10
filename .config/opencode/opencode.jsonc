@@ -20,7 +20,9 @@
             // This npm tarball is NOT the code from the GitHub repo of the same
             // name (different author, different API): this one reads options.url.
             // options.baseURL is silently ignored here, so don't "fix" the key.
-            "package": "opencode-plugin-searxng",
+            // Pinned: this build is audited, and the package ships without npm
+            // provenance attestation, so `latest` should not be trusted blindly.
+            "package": "opencode-plugin-searxng@0.1.1",
             "options": {
                 // {file:} substitution runs on the raw text before parsing, so it
                 // works inside plugin options. The basic-auth URL stays in an
