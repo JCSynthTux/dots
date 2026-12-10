@@ -49,7 +49,8 @@ Optional, for OpenCode's websearch plugin (see [OpenCode](#opencode)):
 
 ```bash
 mkdir -p ~/.secrets
-printf '...' > ~/.secrets/searxng-url    # no trailing newline
+printf '%s' 'https://user:pass@host' \
+  > ~/.secrets/searxng-url    # no trailing newline
 chmod 600 ~/.secrets/searxng-url
 ```
 
@@ -209,8 +210,9 @@ Seven files in `.config/opencode/agents/`:
 | `tester` | subagent | `opencode-go/deepseek-v4.1-flash` | Writes and runs tests; git access denied; spawns nothing |
 
 Only `gitops` may run `git` or call the `gitea-mcp_*` tools; every other agent
-denies that prefix. Conversely, `gitops` denies both `websearch` and `webfetch`,
-so only the read-only agents reach the network.
+denies that prefix. `gitops` and the deny-all `orchestrator` lack `websearch`
+and `webfetch`; the rest keep them, though only `explorer` and `researcher` are
+explicit allows.
 
 ### MCP servers
 
@@ -235,7 +237,10 @@ Fedora-family hosts like this one use
 `/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem`; other distributions need
 their own bundle path in each entry. The Homebrew node build's bundled roots
 reject the npm registry chain (`UNABLE_TO_GET_ISSUER_CERT_LOCALLY`), which made
-`npx` hang until MCP init timed out.
+`npx` hang until MCP init timed out. That only affects those `npx` children:
+plugin install runs inside the OpenCode server process, which uses its own TLS
+roots, so `NODE_EXTRA_CA_CERTS` as configured for the MCP servers does not apply
+to it.
 
 ### Plugins
 
