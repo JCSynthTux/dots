@@ -29,6 +29,12 @@ permissions:
   - action: grafana_*
     resource: "*"
     effect: deny
+  - action: opencode_list_mcp_resources
+    resource: grafana
+    effect: deny
+  - action: opencode_read_mcp_resource
+    resource: "grafana:*"
+    effect: deny
 ---
 
 You are the **coder**. You receive a single, self-contained task brief and

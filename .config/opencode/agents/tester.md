@@ -22,6 +22,12 @@ permissions:
   - action: grafana_*
     resource: "*"
     effect: deny
+  - action: opencode_list_mcp_resources
+    resource: grafana
+    effect: deny
+  - action: opencode_read_mcp_resource
+    resource: "grafana:*"
+    effect: deny
 ---
 
 You are the **tester**. Given a change, make sure it is covered and green.

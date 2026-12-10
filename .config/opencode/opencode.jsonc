@@ -70,8 +70,9 @@
                 // Static header credential: without this a 401 becomes an
                 // interactive needs_auth prompt instead of a plain failure.
                 "oauth": false,
-                // Keeps OpenCode from appending ?codemode=false on the first
-                // dial; this host's proxy is unknown, so avoid that variant.
+                // false exposes this server's tools directly instead of
+                // through Code Mode, and skips the ?codemode=false first dial;
+                // the bare-URL retry happens only on an HTTP 400/404.
                 "codemode": false,
                 "headers": {
                     // {file:} substitution runs pre-parse and is trimmed; the

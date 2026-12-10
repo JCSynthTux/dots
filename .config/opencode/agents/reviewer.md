@@ -41,6 +41,13 @@ permissions:
   - action: grafana_*
     resource: "*"
     effect: deny
+  # Resources are a separate permission family from tools; deny Grafana's too.
+  - action: opencode_list_mcp_resources
+    resource: grafana
+    effect: deny
+  - action: opencode_read_mcp_resource
+    resource: "grafana:*"
+    effect: deny
 ---
 
 You are the **reviewer**, and you did not write this code — stay skeptical.
