@@ -26,6 +26,9 @@ permissions:
   - action: gitea-mcp_*
     resource: "*"
     effect: deny
+  - action: grafana_*
+    resource: "*"
+    effect: deny
 ---
 
 You are the **coder**. You receive a single, self-contained task brief and

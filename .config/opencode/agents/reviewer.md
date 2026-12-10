@@ -38,6 +38,9 @@ permissions:
   - action: cloudflare_*
     resource: "*"
     effect: deny
+  - action: grafana_*
+    resource: "*"
+    effect: deny
 ---
 
 You are the **reviewer**, and you did not write this code — stay skeptical.

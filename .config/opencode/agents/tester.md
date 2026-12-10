@@ -19,6 +19,9 @@ permissions:
   - action: gitea-mcp_*
     resource: "*"
     effect: deny
+  - action: grafana_*
+    resource: "*"
+    effect: deny
 ---
 
 You are the **tester**. Given a change, make sure it is covered and green.

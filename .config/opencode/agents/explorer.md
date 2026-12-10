@@ -33,6 +33,11 @@ permissions:
   - action: k8s_*
     resource: "*"
     effect: allow
+  # Grafana observability queries for research; the server is not guaranteed
+  # read-only (upstream mcp-grafana exposes mutating tools too).
+  - action: grafana_*
+    resource: "*"
+    effect: allow
   - action: gitea-mcp_*
     resource: "*"
     effect: deny

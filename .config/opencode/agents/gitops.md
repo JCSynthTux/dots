@@ -45,6 +45,9 @@ permissions:
   - action: cloudflare_*
     resource: "*"
     effect: deny
+  - action: grafana_*
+    resource: "*"
+    effect: deny
   - action: gitea-mcp_*
     resource: "*"
     effect: allow
