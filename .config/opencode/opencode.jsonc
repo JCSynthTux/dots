@@ -1,6 +1,9 @@
 {
     "$schema": "https://opencode.ai/config.json",
-    "websearch": false,
+    // The SearXNG provider is registered by the plugin below; it powers the
+    // built-in `websearch` tool. `false` here would strip that tool from every
+    // request, leaving the plugin dead config.
+    "websearch": { "provider": "searxng" },
     "default_agent": "orchestrator",
     "experimental": {
         // coder may spawn explorer/tester, so nesting must reach 2. The default
@@ -10,6 +13,22 @@
     // Automations can schedule shell commands or prompts into other sessions,
     // which routes around every agent permission rule. Not used here; off.
     "automations": false,
+    // Plugins are auto-installed by OpenCode at server startup — there is no
+    // separate bun/npm install step to run or to keep in sync.
+    "plugins": [
+        {
+            // This npm tarball is NOT the code from the GitHub repo of the same
+            // name (different author, different API): this one reads options.url.
+            // options.baseURL is silently ignored here, so don't "fix" the key.
+            "package": "opencode-plugin-searxng",
+            "options": {
+                // {file:} substitution runs on the raw text before parsing, so it
+                // works inside plugin options. The basic-auth URL stays in an
+                // untracked chmod-600 file outside this repo and never lands in git.
+                "url": "{file:~/.secrets/searxng-url}"
+            }
+        }
+    ],
     "mcp": {
         "servers": {
             "k8s": {
@@ -25,22 +44,6 @@
                     "NODE_EXTRA_CA_CERTS": "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"
                 },
                 "disabled": false
-            },
-            "searxng": {
-                "type": "local",
-                "command": [
-                    "npx",
-                    "-y",
-                    "mcp-searxng@2.7.0"
-                ],
-                "environment": {
-                    // Basic-auth URL read from an untracked file OUTSIDE this repo (chmod 600, no trailing newline).
-                    // {file:} works regardless of how opencode is launched — no shell env inheritance needed.
-                    "SEARXNG_URL": "{file:~/.secrets/searxng-url}",
-                    // See the k8s entry: node needs the system trust bundle.
-                    "NODE_EXTRA_CA_CERTS": "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"
-                },
-                "codemode": false
             },
             "gitea-mcp": {
                 "enabled": true,
