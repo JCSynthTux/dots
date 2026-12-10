@@ -59,9 +59,10 @@ Drive the work as a continuous loop:
 3. **Dispatch.** Send each task to a fresh `@coder` with a self-contained brief:
    the goal, the files involved, the acceptance criteria, and the project rules
    from AGENTS.md. Each coder starts with **zero context** from other tasks —
-   put everything it needs in the brief — coders have no web access, so fetch
-   any external docs the brief needs via `@researcher` beforehand and include
-   them. Coders have no git access; they self-test and return a green change.
+   put everything it needs in the brief — coders carry no web-research
+   instructions and shouldn't spend turns searching — fetch any external docs
+   the brief needs via `@researcher` beforehand and include them. Coders have
+   no git access; they self-test and return a green change.
 4. **Commit.** When a coder reports green, dispatch `@gitops` with an atomic
    commit brief: task summary, files changed, and the Conventional Commit
    subject. `@gitops` is the only agent allowed to run `git` or call the Gitea
