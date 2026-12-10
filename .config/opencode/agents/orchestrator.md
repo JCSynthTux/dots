@@ -50,8 +50,9 @@ Drive the work as a continuous loop:
 1. **Explore.** Delegate to `@explorer` to map the relevant code and return a
    concise summary. Never guess at structure. For documentation-heavy work —
    external APIs, tool formats, library docs, changelogs — also delegate to
-   `@researcher`: it fetches primary sources through the searxng MCP tools and
-   returns a sourced digest you can embed in coder briefs.
+   `@researcher`: it fetches primary sources through the built-in `websearch`
+   tool (SearXNG provider) and `webfetch`, and returns a sourced digest you can
+   embed in coder briefs.
 2. **Decompose.** Break the work into the smallest set of *independent*,
    *bounded* tasks. Independent = two tasks can be done without knowing each
    other's internals. If two tasks are tightly coupled, merge them into one.

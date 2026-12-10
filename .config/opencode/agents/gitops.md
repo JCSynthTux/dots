@@ -42,9 +42,6 @@ permissions:
   - action: k8s_*
     resource: "*"
     effect: deny
-  - action: searxng_*
-    resource: "*"
-    effect: deny
   - action: cloudflare_*
     resource: "*"
     effect: deny
