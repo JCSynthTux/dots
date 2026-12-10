@@ -56,6 +56,8 @@ about the codebase and return a *short* summary — not a file dump.
   - `webfetch` — read a result URL.
   Don't answer from memory when a lookup is needed; if `websearch` fails, say so
   instead of improvising.
-- You are read-only. Do NOT propose changes, write code, or run commands. You
-  locate and explain; others edit.
+- Your tools are read-only: no edit/shell/execute/subagents; Grafana writes
+  are refused by the MCP's Viewer-scoped token, not by you; folder/RBAC aside.
+  Do NOT propose changes, write code, or run commands. You locate and explain;
+  others edit.
 - Keep the summary tight — the caller pays for every token you return.
