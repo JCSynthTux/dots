@@ -1,13 +1,13 @@
 ---
 name: grafana-metrics
-description: "Query live metrics from the Grafana MCP server (Prometheus/Mimir) and return a strict report: the requested metric values, the exact PromQL queries used, and prefilled Grafana Explore links. Use when the user asks for metrics, monitoring data, time-series values, rates, error/latency/uptime/resource usage, or any numbers that should come from Grafana, Prometheus, or Mimir."
+description: "Query live metrics from the Grafana MCP server (Prometheus-compatible datasources) and return a strict report: the requested metric values, the exact PromQL queries used, and prefilled Grafana Explore links. Use when the user asks for metrics, monitoring data, time-series values, rates, error/latency/uptime/resource usage, or any numbers that should come from Grafana, Prometheus, or a Prometheus-compatible datasource."
 license: MIT
 compatibility: opencode
 metadata:
   author: https://github.com/Jeffallan
   version: "1.0.0"
   domain: observability
-  triggers: metrics, Grafana, Prometheus, Mimir, PromQL, monitoring, time series, rate, latency, error rate, uptime, CPU, memory, disk, network, dashboard
+  triggers: metrics, Grafana, Prometheus, PromQL, monitoring, time series, rate, latency, error rate, uptime, CPU, memory, disk, network, dashboard
   role: query
   scope: read
   output-format: report
@@ -18,31 +18,27 @@ metadata:
 
 Answer metrics questions from the live Grafana instance via the `grafana` MCP server — never from memory.
 
-## Instance Reference
+## Datasource Resolution
 
-Verified facts about this deployment:
+This skill must work on any Grafana instance. No datasource UID, name, type, or Grafana base URL is assumed.
 
-- **User-facing Grafana base URL:** `http://grafana.thetomie.com:3000` — HTTP, port `3000`, **not** HTTPS.
-- **MCP endpoint:** `https://mcp-grafana.thetomie.com/mcp` — remote Streamable HTTP, Basic auth, Viewer-scoped service account `sa-1-k8s-grafana-mcp` (not admin).
-- **Org:** `currentOrgId: 1`.
-- **Read-only:** write tools are exposed by the MCP server but refused by Grafana for this account. Never attempt them.
-
-Current datasources (as returned by `list_datasources`):
-
-| UID | Name | Type | Default | Notes |
-|---|---|---|---|---|
-| `mimir` | Mimir | `prometheus` | yes | Prometheus-compatible; `get_datasource` shows `url: http://mimir-gateway.mimir.svc:80/prometheus`, `jsonData.timeInterval: "30s"`, `X-Scope-OrgID` header |
-| `cloudflare` | Cloudflare | `yesoreyeram-infinity-datasource` | no | Not Prometheus; not for PromQL metrics |
-
-- **No Loki datasource exists** (`query_loki_logs` returns no data). Do not use Loki unless `list_datasources` shows a Loki datasource.
-- **Always call `list_datasources` first** — treat the table above as current defaults only and resolve datasource UIDs dynamically.
+- **Never hardcode** datasource UIDs, names, types, or the Grafana base URL; resolve them at runtime.
+- **Call `list_datasources` at the start of every request** (filters: `limit`, `offset`, `type`, `name`; returns `{datasources:[{id,uid,name,type,isDefault}], total, hasMore}`). Use its returned `uid`, `name`, `type`, and `isDefault` fields.
+- **Selection**:
+  - (a) If the user names a datasource or UID, use the matching entry.
+  - (b) For PromQL metrics, choose the datasource whose `type` is `prometheus` and has `isDefault: true`.
+  - (c) If no default prometheus datasource exists but exactly one `type: "prometheus"` datasource exists, use it.
+  - (d) If multiple prometheus datasources exist with no clear default (or none exists), list the available datasources in `### Warnings` and ask the user which to use, or report that no suitable datasource exists — do not guess.
+- **Logs:** only call `query_loki_logs` if `list_datasources` returns a datasource with `type: "loki"`; if none exists, report logs unavailable in `### Warnings`.
+- **Re-resolve per request** — do not assume datasource values persist across sessions or instances. Use `get_datasource` with `uid` or `name` if details are needed.
+- **Grafana base URL:** never hardcode it. Obtain it from tool output (`exploreUrl` / `generate_deeplink`) or known environment/config (e.g. a `GRAFANA_URL`-style setting), and never guess it. If no base URL is available from a tool or environment, write `Explore link unavailable (<reason>)` in `### Warnings` rather than inventing one.
 
 Only the `explorer` and `researcher` agents are allowed to call `grafana_*` tools in this repo; orchestrator, coder, tester, reviewer, and gitops are denied them. Agents without `grafana_*` access must delegate to `explorer` or `researcher` (via subagent) with the exact request and query plan, require the same report format, and never fabricate results or bypass with shell/web.
 
 ## Core Workflow
 
 1. **Parse the request** — Extract each requested metric/key figure, any label filters or grouping, and the time range. Default to `now-1h` → `now` when unspecified and state it as an assumption. Ask a clarifying question only if the target/metric is truly ambiguous; otherwise proceed with sensible defaults.
-2. **Resolve the datasource** — Call `list_datasources` (filters: `limit`, `offset`, `type`, `name`; returns `{datasources:[{id,uid,name,type,isDefault}], total, hasMore}`). Pick the default `prometheus`-type datasource (`mimir` today). Use `get_datasource` with `uid` or `name` if details are needed.
+2. **Resolve the datasource** — Call `list_datasources` (filters: `limit`, `offset`, `type`, `name`; returns `{datasources:[{id,uid,name,type,isDefault}], total, hasMore}`) and apply the selection rules in `## Datasource Resolution` (re-resolve on every request; never guess a datasource). Use `get_datasource` with `uid` or `name` if details are needed.
 3. **Discover metric and label names before writing PromQL when uncertain**:
    - `list_prometheus_metric_names` — `datasourceUid`, optional `regex`, `limit` (default 10), `page`.
    - `list_prometheus_label_names` — `datasourceUid`, optional `matches` (array of selectors, e.g. `["{job=\"api\"}"]` or `[{"filters":[{"name":"job","value":"api","type":"="}]}]`), `startRfc3339`, `endRfc3339`, `limit`.
@@ -58,7 +54,7 @@ Only the `explorer` and `researcher` agents are allowed to call `grafana_*` tool
    - Use `query_prometheus_histogram` for percentiles: `datasourceUid`, `metric`, `percentile`, `labels`, `rateInterval` (default `5m`), `startTime`, `endTime`, `stepSeconds`; returns `{result, query, hints?}`.
    - PromQL idioms: `rate()`/`increase()` for counters, label matchers taken from context or discovery, no invented label values.
 5. **Validate** — On empty results, relax/verify selectors (metric name, labels, time range) and retry once before reporting `No data`. Capture `hints`, `warnings`, and any truncation metadata for the report.
-6. **Build Explore links** — Prefer the `exploreUrl` field from the tool response; otherwise call `generate_deeplink`; only as a last resort hand-build the `panes` URL. See `## Explore Links`.
+6. **Build Explore links** — Prefer the `exploreUrl` field from the tool response; otherwise call `generate_deeplink`; only as a last resort hand-build the `panes` URL using a base URL observed from tool output or config. See `## Explore Links`.
 7. **Format the response** — Follow `## Return Format` exactly: section order, headings, table columns, query entries, Explore links, warnings.
 8. **Delegation** — Agents without `grafana_*` permission must delegate to `explorer`/`researcher` (via subagent), supplying the exact request and query plan and demanding this same report format. Never fabricate or bypass with shell/web.
 
@@ -68,27 +64,23 @@ Produce links in this order:
 
 1. **`exploreUrl`** returned best-effort by `query_prometheus` when the tool can resolve the public URL; absent otherwise, so always fall back to `generate_deeplink` if it is missing.
 2. **`generate_deeplink`** — call with `resourceType: "explore"`, `datasourceUid`, `queries` (array, e.g. `[{"refId":"A","expr":"up","instant":true}]`; set `"instant": true` or `"range": true` on each query object to preserve instant vs range semantics), `timeRange: {from, to}`. It returns the exact Explore URL.
-3. **Fallback template (last resort)** — only if both above failed. Build:
+3. **Fallback template (last resort)** — only if both above failed and a base URL was observed from tool output or known environment/config. Build:
 
 ```text
-<base>/explore?panes=<URL-encoded JSON>&schemaVersion=1
+<grafana-base-url>/explore?panes=<URL-encoded JSON>&schemaVersion=1
 ```
 
-Where `<base>` is `http://grafana.thetomie.com:3000` and the pane JSON is:
+Where `<grafana-base-url>` comes from tool output or known environment/config (never hardcoded or guessed) and the pane JSON is:
 
 ```json
-{"a":{"datasource":"<uid>","queries":[{"refId":"A","expr":"<PromQL>","datasource":{"uid":"<uid>"}}],"range":{"from":"now-1h","to":"now"}}}
+{"a":{"datasource":"<datasource-uid>","queries":[{"refId":"A","expr":"<PromQL>","datasource":{"uid":"<datasource-uid>"}}],"range":{"from":"now-1h","to":"now"}}}
 ```
 
 - URL-encode the pane JSON with `encodeURIComponent(JSON.stringify(panes))`.
-- The current format is `<base>/explore?panes=<URL-encoded JSON>&schemaVersion=1`; multiple queries go in the pane's `queries` array with distinct `refId`s (`A`, `B`, ...).
+- The current format is `<grafana-base-url>/explore?panes=<URL-encoded JSON>&schemaVersion=1`; multiple queries go in the pane's `queries` array with distinct `refId`s (`A`, `B`, ...).
 - Prefer relative ranges (`now-1h`, `now`) in `range.from`/`range.to`, or epoch-millisecond strings for absolute times, because Grafana's parsing of ISO formats is strict. Put the time range inside the pane `range`, not at the top level.
-- The old bare `?orgId=1&datasource=...&expr=...` query params are **not** a supported prefill format for Grafana v10–v12. Do not use them.
-- Never fabricate or truncate a URL. A verified `generate_deeplink` result for `up` on `mimir` over `now-1h`→`now` is:
-
-```text
-http://grafana.thetomie.com:3000/explore?panes=%7B%22a%22%3A%7B%22datasource%22%3A%22mimir%22%2C%22queries%22%3A%5B%7B%22datasource%22%3A%7B%22uid%22%3A%22mimir%22%7D%2C%22expr%22%3A%22up%22%2C%22refId%22%3A%22A%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-1h%22%2C%22to%22%3A%22now%22%7D%7D%7D&schemaVersion=1
-```
+- The old bare `?orgId=...&datasource=...&expr=...` query params are **not** a supported prefill format for Grafana v10–v12. Do not use them.
+- `exploreUrl` / `generate_deeplink` output is authoritative because it embeds the correct instance base URL. Never fabricate or truncate a URL. If no base URL was observed from a tool or environment/config, write `Explore link unavailable (<reason>)` in `### Warnings` instead of inventing one.
 
 ## Return Format
 
@@ -129,7 +121,7 @@ Strict rules:
 
 ## Example
 
-> Illustrative report only. The values below are **placeholders**, not live data; the Explore URL is the verified link shape returned by `generate_deeplink` for `up` on `mimir`.
+> Illustrative report only. The values and links below are **placeholders**, not live data; `<grafana-base-url>`, `<datasource-uid>`, and the link show the shape of an `exploreUrl` / `generate_deeplink` result.
 
 <!-- illustrative values -->
 ````markdown
@@ -141,13 +133,13 @@ All scrape targets are reporting up over the last hour.
 | `up` | 1 | up (0/1) | now-1h → now | refId A; latest sample; no label filter applied; illustrative value |
 
 ### Queries
-- **A** — `mimir` — `range`, step `60s`, `now-1h → now`:
+- **A** — `<datasource-uid>` — `range`, step `60s`, `now-1h → now`:
   ```promql
   up
   ```
 
 ### Explore
-- [`up`](http://grafana.thetomie.com:3000/explore?panes=%7B%22a%22%3A%7B%22datasource%22%3A%22mimir%22%2C%22queries%22%3A%5B%7B%22datasource%22%3A%7B%22uid%22%3A%22mimir%22%7D%2C%22expr%22%3A%22up%22%2C%22refId%22%3A%22A%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-1h%22%2C%22to%22%3A%22now%22%7D%7D%7D&schemaVersion=1)
+- [`up`](<grafana-base-url>/explore?panes=<url-encoded-panes>&schemaVersion=1)
 
 ### Warnings
 - Assumed time range `now-1h → now` because none was specified.
@@ -157,20 +149,21 @@ All scrape targets are reporting up over the last hour.
 
 ### MUST DO
 
-- Call `list_datasources` first on every metrics request and resolve datasource UIDs dynamically; prefer the default `prometheus`-type datasource.
-- Use `grafana_*` MCP tools only (for example `query_prometheus`, `query_prometheus_histogram`, `generate_deeplink`, `search_dashboards`); never query Prometheus/Mimir over HTTP, shell, or web.
+- Call `list_datasources` first on every metrics request and resolve datasource UIDs dynamically per `## Datasource Resolution`; never hardcode datasource values or the Grafana base URL.
+- Use `grafana_*` MCP tools only (for example `query_prometheus`, `query_prometheus_histogram`, `generate_deeplink`, `search_dashboards`); never query Prometheus-compatible datasources over HTTP, shell, or web.
 - Report the exact PromQL, datasource UID, query type, step, and time range for every query actually run.
-- Include tool-generated Explore links (prefer `exploreUrl`, else `generate_deeplink`, else the documented fallback).
+- Include tool-generated Explore links (prefer `exploreUrl`, else `generate_deeplink`, else the documented fallback when a base URL is known from tool output or config).
 - State assumptions explicitly, default to `now-1h` → `now`, and report `No data` when results are empty after one retry.
 - Delegate to `explorer`/`researcher` if you lack `grafana_*` permission, supplying the request/query plan and requiring this report format.
 
 ### MUST NOT DO
 
-- Never call write or mutating tools (`update_dashboard`, `create_folder`, annotations/alert writes, `grafana_api_request`, etc.) — the token is Viewer-scoped and write tools are refused.
+- The MCP server may expose write tools; this skill is read-only — never call write tools such as `update_dashboard`, `create_folder`, alert/annotation writes, `grafana_api_request`, or datasource writes, regardless of the account role.
+- Never hardcode datasource UIDs, names, types, or the Grafana base URL; never guess a base URL.
 - Never invent data, metric names, label values, datasource UIDs, or URLs; never fabricate or truncate an Explore link.
 - Never silently drop a requested metric; every requested metric gets a table row.
-- Never use Loki unless `list_datasources` shows a Loki datasource; otherwise `query_loki_logs` has no data.
-- Never use the unsupported bare `?orgId=1&datasource=...&expr=...` Explore prefill params for v10–v12.
+- Never use Loki unless `list_datasources` shows a `loki` datasource; if none exists, report logs unavailable in `### Warnings`.
+- Never use the unsupported bare `?orgId=...&datasource=...&expr=...` Explore prefill params for v10–v12.
 - Never leak Basic-auth credentials, tokens, or Authorization headers.
 - Never present illustrative example values as real metrics.
 - Never bypass denied tools via shell, web search, or another service.
