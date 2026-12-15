@@ -45,14 +45,16 @@ Only the `explorer` and `researcher` agents are allowed to call `grafana_*` tool
 2. **Resolve the datasource** — Call `list_datasources` (filters: `limit`, `offset`, `type`, `name`; returns `{datasources:[{id,uid,name,type,isDefault}], total, hasMore}`). Pick the default `prometheus`-type datasource (`mimir` today). Use `get_datasource` with `uid` or `name` if details are needed.
 3. **Discover metric and label names before writing PromQL when uncertain**:
    - `list_prometheus_metric_names` — `datasourceUid`, optional `regex`, `limit` (default 10), `page`.
-   - `list_prometheus_label_names` — `datasourceUid`, optional `matches` (selector like `{job="api"}` or `{filters:[{name,value,type}]}`), `startRfc3339`, `endRfc3339`, `limit`.
+   - `list_prometheus_label_names` — `datasourceUid`, optional `matches` (array of selectors, e.g. `["{job=\"api\"}"]` or `[{"filters":[{"name":"job","value":"api","type":"="}]}]`), `startRfc3339`, `endRfc3339`, `limit`.
    - `list_prometheus_label_values` — same arguments plus required `labelName`.
    - If the user references a dashboard or asks for "the query behind X", use `search_dashboards` and `get_dashboard_panel_queries` (`uid`, optional `panelId`) to reuse its query.
 4. **Query Prometheus** — Use `query_prometheus`:
    - required `datasourceUid`, `expr`;
-   - optional `queryType` (`range` default | `instant`), `startTime`, `endTime` (RFC3339 or relative like `now-1h`, `now`; default `now`), `stepSeconds` (**required for range queries**: e.g. `60` for ≤1h, `300` for ≤6h, `900` or `3600` for longer);
+   - optional `queryType` (`range` default | `instant`), `startTime`, `endTime` (RFC3339 or relative like `now-1h`, `now`);
+   - for `range`: **`startTime` and `stepSeconds` are required** — omitting `startTime` errors (no default); `endTime` defaults to `now`; step e.g. `60` for ≤1h, `300` for ≤6h, `900` or `3600` for longer;
+   - for `instant`: `startTime` is optional (defaults to `endTime`/`now`) and `stepSeconds` is not used;
    - use `queryType: "instant"` for current values;
-   - returns JSON text including `data` (Prometheus matrix/vector), optional `hints`/`warnings`, and an `exploreUrl` when available.
+   - returns JSON text including `data` (Prometheus matrix/vector), optional `hints`/`warnings`, and a best-effort `exploreUrl` when the tool can resolve the public URL (absent otherwise — always fall back to `generate_deeplink`).
    - Use `query_prometheus_histogram` for percentiles: `datasourceUid`, `metric`, `percentile`, `labels`, `rateInterval` (default `5m`), `startTime`, `endTime`, `stepSeconds`; returns `{result, query, hints?}`.
    - PromQL idioms: `rate()`/`increase()` for counters, label matchers taken from context or discovery, no invented label values.
 5. **Validate** — On empty results, relax/verify selectors (metric name, labels, time range) and retry once before reporting `No data`. Capture `hints`, `warnings`, and any truncation metadata for the report.
@@ -64,8 +66,8 @@ Only the `explorer` and `researcher` agents are allowed to call `grafana_*` tool
 
 Produce links in this order:
 
-1. **`exploreUrl`** returned by `query_prometheus` (present for range and instant queries) or the query tool response.
-2. **`generate_deeplink`** — call with `resourceType: "explore"`, `datasourceUid`, `queries` (array, e.g. `[{"refId":"A","expr":"up"}]`), `timeRange: {from, to}`. It returns the exact Explore URL.
+1. **`exploreUrl`** returned best-effort by `query_prometheus` when the tool can resolve the public URL; absent otherwise, so always fall back to `generate_deeplink` if it is missing.
+2. **`generate_deeplink`** — call with `resourceType: "explore"`, `datasourceUid`, `queries` (array, e.g. `[{"refId":"A","expr":"up","instant":true}]`; set `"instant": true` or `"range": true` on each query object to preserve instant vs range semantics), `timeRange: {from, to}`. It returns the exact Explore URL.
 3. **Fallback template (last resort)** — only if both above failed. Build:
 
 ```text
@@ -80,7 +82,7 @@ Where `<base>` is `http://grafana.thetomie.com:3000` and the pane JSON is:
 
 - URL-encode the pane JSON with `encodeURIComponent(JSON.stringify(panes))`.
 - The current format is `<base>/explore?panes=<URL-encoded JSON>&schemaVersion=1`; multiple queries go in the pane's `queries` array with distinct `refId`s (`A`, `B`, ...).
-- Relative ranges (`now-1h`, `now`) work in `range.from`/`range.to`. Absolute times must be epoch milliseconds as strings — Grafana ignores 20-character ISO timestamps. Put the time range inside the pane `range`, not at the top level.
+- Prefer relative ranges (`now-1h`, `now`) in `range.from`/`range.to`, or epoch-millisecond strings for absolute times, because Grafana's parsing of ISO formats is strict. Put the time range inside the pane `range`, not at the top level.
 - The old bare `?orgId=1&datasource=...&expr=...` query params are **not** a supported prefill format for Grafana v10–v12. Do not use them.
 - Never fabricate or truncate a URL. A verified `generate_deeplink` result for `up` on `mimir` over `now-1h`→`now` is:
 
@@ -101,7 +103,7 @@ This format is mandatory. Use exactly this section order and these headings; add
 | <metric the user asked for> | <value or "No data"> | <unit> | <from → to> | <labels/aggregation/refId/assumptions> |
 
 ### Queries
-- **A** — `<datasource uid>` — `<instant|range>`, step `<N>s`, `<from → to>`:
+- **A** — `<datasource uid>` — `<instant|range>`[, step `<N>s` for range], `<from → to>`:
   ```promql
   <exact PromQL sent to the MCP>
   ```
@@ -120,6 +122,7 @@ Strict rules:
 - Table `Value` is the scalar that answers the ask: latest value for instant/current; for range use the requested aggregate (avg/max/min) or the latest value and say which in `Notes`. `Notes` carries labels, aggregation, refId, and assumptions. `Unit` must be filled (e.g. `%`, `cores`, `bytes/s`, `req/s`, `ms`, `count`).
 - `Time range` shows the actual window used (relative and/or concrete timestamps).
 - Every executed query appears verbatim under `### Queries`, one bullet per query with a distinct refId (A, B, C…), datasource UID, query type, step (for range), and time range. Never list a query you did not run.
+- For `query_prometheus_histogram`, report the `query` field returned by the tool — the generated PromQL — verbatim under `### Queries`, not the bare metric name.
 - Every query gets a prefilled Explore link under `### Explore`. If link generation failed, write `Explore link unavailable (<reason>)` in `### Warnings` and still show the query.
 - Multiple series: add one row per series when a breakdown was requested (labels in `Notes`), otherwise aggregate and note the aggregation.
 - No data / permission / datasource errors: report the exact error text in `### Warnings` and put `No data` in the table; never fall back to shell, web search, or invented numbers.
