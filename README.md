@@ -321,8 +321,10 @@ maintainer, so review it before upgrading.
 `.config/opencode/cli.json` selects the `catppuccin-mocha-flamingo` theme
 defined in `themes/catppuccin-mocha-flamingo.json`. V2 reads one global
 `cli.json`, and its `theme` is an object (`name` plus an optional `mode`, fixed
-to `dark` here). `skills/` holds 43 skill directories (`SKILL.md` plus
-references/assets), auto-discovered by OpenCode.
+to `dark` here). `skills/` holds 44 skill directories (`SKILL.md` plus
+references/assets), auto-discovered by OpenCode. The new `grafana-metrics` skill
+wraps the Grafana MCP for metrics requests and returns a strict report with key
+values, the exact PromQL queries, and prefilled Grafana Explore links.
 
 ## k9s
 
