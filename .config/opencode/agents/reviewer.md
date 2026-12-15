@@ -4,7 +4,7 @@ description: >-
   Read-only: inspects the diff and code, reports findings, never edits or runs
   builds/tests. Run as the second stage of review after the coder finishes.
 mode: subagent
-model: opencode-go/deepseek-v4.1-flash
+model: opencode-go/hy4-flash
 permissions:
   - action: edit
     resource: "*"

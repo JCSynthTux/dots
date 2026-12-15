@@ -3,10 +3,9 @@ description: >-
   Deep-research subagent of the orchestrator. Fetches documentation and other
   web sources through the built-in `websearch` tool (SearXNG provider) and
   `webfetch`, and reads the local repo, then returns a tightly sourced report.
-  Read-only. Runs on DeepSeek V4.1 Flash via OpenCode Go. Spawn for
-  documentation-heavy briefs the explorer is too shallow for.
+  Read-only. Spawn for documentation-heavy briefs the explorer is too shallow for.
 mode: subagent
-model: opencode-go/deepseek-v4.1-flash
+model: opencode-go/hy4-flash
 permissions:
   - action: edit
     resource: "*"

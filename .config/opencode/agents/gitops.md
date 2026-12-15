@@ -5,7 +5,7 @@ description: >-
   remote repository operations, including pushes, on behalf of other agents.
   Never edits project files. Use for any git work.
 mode: subagent
-model: opencode-go/deepseek-v4.1-flash
+model: opencode-go/hy4-flash
 permissions:
   - action: edit
     resource: "*"
