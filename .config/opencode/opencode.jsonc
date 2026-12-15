@@ -62,6 +62,15 @@
                 },
                 "disabled": false
             },
+            "github": {
+                "type": "remote",
+                "url": "https://api.githubcopilot.com/mcp/",
+                "enabled": true,
+                "oauth": false,
+                "headers": {
+                    "Authorization": "Bearer {file:~/.secrets/github_token}"
+                }
+            },
             "grafana": {
                 "type": "remote",
                 // v2 has no `transport` key: "remote" always means Streamable
