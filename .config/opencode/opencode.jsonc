@@ -6,9 +6,7 @@
     },
     "automations": false,
     "plugins": [
-        {
-            "package": "oh-my-opencode-slim@latest"
-        }
+        "oh-my-opencode-slim"
     ],
     "mcp": {
         "servers": {
@@ -74,5 +72,6 @@
                 "disabled": false
             }
         }
-    }
+    },
+    "lsp": true
 }
