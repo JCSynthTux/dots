@@ -1,3 +1,6 @@
+tap "oven-sh/bun"
+
+brew "bun"
 brew "kubectl"
 brew "kubeseal"
 brew "k9s"
@@ -11,8 +14,6 @@ brew "fluxcd"
 
 cask "helium-browser"
 cask "font-jetbrains-mono-nerd-font"
-
-tap "oven-sh/bun"
 
 flatpak "com.bitwarden.desktop"
 flatpak "io.mpv.Mpv"
