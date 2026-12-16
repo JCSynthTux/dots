@@ -1,35 +1,12 @@
 {
     "$schema": "https://opencode.ai/config.json",
-    // The SearXNG provider is registered by the plugin below; it powers the
-    // built-in `websearch` tool. `false` here would strip that tool from every
-    // request, leaving the plugin dead config.
-    "websearch": { "provider": "searxng" },
-    "default_agent": "orchestrator",
+    "websearch": false,
     "experimental": {
-        // coder may spawn explorer/tester, so nesting must reach 2. The default
-        // is 1, which silently blocks every subagent-spawns-subagent call.
         "subagent_depth": 2
     },
-    // Automations can schedule shell commands or prompts into other sessions,
-    // which routes around every agent permission rule. Not used here; off.
     "automations": false,
-    // Plugins are auto-installed by OpenCode at server startup — there is no
-    // separate bun/npm install step to run or to keep in sync.
     "plugins": [
-        {
-            // This npm tarball is NOT the code from the GitHub repo of the same
-            // name (different author, different API): this one reads options.url.
-            // options.baseURL is silently ignored here, so don't "fix" the key.
-            // Pinned: this build is audited, and the package ships without npm
-            // provenance attestation, so `latest` should not be trusted blindly.
-            "package": "opencode-plugin-searxng@0.1.1",
-            "options": {
-                // {file:} substitution runs on the raw text before parsing, so it
-                // works inside plugin options. The basic-auth URL stays in an
-                // untracked chmod-600 file outside this repo and never lands in git.
-                "url": "{file:~/.secrets/searxng-url}"
-            }
-        }
+        
     ],
     "mcp": {
         "servers": {
@@ -46,6 +23,19 @@
                     "NODE_EXTRA_CA_CERTS": "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"
                 },
                 "disabled": false
+            },
+            "searxng": {
+                "type": "local",
+                "command": [
+                    "npx",
+                    "-y",
+                    "mcp-searxng@2.7.0"
+                ],
+                "environment": {
+                    "SEARXNG_URL": "{file:~/.secrets/searxng-url}",
+                    "NODE_EXTRA_CA_CERTS": "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"
+                },
+                "codemode": false
             },
             "gitea-mcp": {
                 "enabled": true,
@@ -73,19 +63,10 @@
             },
             "grafana": {
                 "type": "remote",
-                // v2 has no `transport` key: "remote" always means Streamable
-                // HTTP, and url is the full endpoint, not a base URL.
                 "url": "https://mcp-grafana.thetomie.com/mcp",
-                // Static header credential: without this a 401 becomes an
-                // interactive needs_auth prompt instead of a plain failure.
                 "oauth": false,
-                // false exposes this server's tools directly instead of
-                // through Code Mode, and skips the ?codemode=false first dial;
-                // the bare-URL retry happens only on an HTTP 400/404.
                 "codemode": false,
                 "headers": {
-                    // {file:} substitution runs pre-parse and is trimmed; the
-                    // blob file holds only the base64 credential, never "Basic ".
                     "Authorization": "Basic {file:~/.secrets/grafana-mcp-basic-auth}"
                 },
                 "disabled": false
