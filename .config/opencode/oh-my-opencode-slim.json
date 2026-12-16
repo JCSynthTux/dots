@@ -2,69 +2,212 @@
   "$schema": "https://unpkg.com/oh-my-opencode-slim@latest/oh-my-opencode-slim.schema.json",
   "preset": "opencode-go",
   "presets": {
-    "openai": {
-      "orchestrator": {
-        "model": "openai/gpt-6.1-sol",
-        "variant": "medium",
-        "skills": [
-          "*"
-        ]
-      },
-      "oracle": {
-        "model": "openai/gpt-6.1-sol",
-        "variant": "high",
-        "skills": [
-          "simplify"
-        ]
-      },
-      "explorer": {
-        "model": "openai/gpt-6-luna",
-        "variant": "low",
-        "skills": []
-      },
-      "designer": {
-        "model": "openai/gpt-6-luna",
-        "variant": "medium",
-        "skills": []
-      },
-      "fixer": {
-        "model": "openai/gpt-6.1-sol",
-        "variant": "low",
-        "skills": []
-      }
-    },
     "opencode-go": {
       "orchestrator": {
-        "model": "opencode-go/minimax-m3",
-        "variant": "thinking",
+        "model": "opencode-go/glm-5.3",
+        "variant": "high",
         "skills": [
-          "*"
-        ]
+          "codemap",
+          "clonedeps",
+          "deepwork",
+          "verification-planning",
+          "step-back",
+          "deanchor",
+          "ai-estimates",
+          "reflect",
+          "worktrees",
+          "oh-my-opencode-slim"
+        ],
+        "mcps": [],
+        "permission": {
+          "*": "deny",
+          "read": "allow",
+          "glob": "allow",
+          "grep": "allow",
+          "list": "allow",
+          "lsp": "allow",
+          "codesearch": "allow",
+          "ast_grep_search": "allow",
+          "task": "allow",
+          "question": "allow",
+          "todowrite": "allow",
+          "edit": "deny",
+          "write": "deny",
+          "apply_patch": "deny",
+          "bash": "deny",
+          "ast_grep_replace": "deny",
+          "execute": "deny",
+          "webfetch": "deny",
+          "websearch": "deny"
+        }
       },
       "oracle": {
-        "model": "opencode-go/qwen3.8-max",
-        "variant": "xhigh",
+        "model": "opencode-go/glm-5.3",
+        "variant": "max",
         "skills": [
-          "simplify"
+          "simplify",
+          "code-simplifier",
+          "code-refactoring-refactor-clean",
+          "software-architecture",
+          "security-audit",
+          "api-designer",
+          "database-design",
+          "database-migrations-sql-migrations",
+          "postgres-pro",
+          "cloud-cost-optimization",
+          "grafana-metrics"
+        ],
+        "mcps": [
+          "k8s",
+          "grafana"
         ]
       },
       "explorer": {
-        "model": "opencode-go/deepseek-v4.1-flash",
+        "model": "opencode-go/hy4-flash",
         "variant": "high",
-        "skills": []
+        "skills": [],
+        "mcps": [
+          "context7",
+          "gh_grep",
+          "searxng"
+        ]
       },
       "designer": {
-        "model": "opencode-go/kimi-k2.7-code",
-        "skills": []
+        "model": "opencode-go/glm-5.3-flash",
+        "variant": "high",
+        "skills": [],
+        "mcps": [],
+        "orchestratorPrompt": "@designer\n- Lane: UI/UX direction, design specifications, usability, responsiveness, and visual-quality review.\n- **Delegate when:** Design guidance, component/layout/token specs, UX critique, or visual QA is needed.\n- **Avoid:** Code or file edits; @fixer exclusively implements all code changes, including frontend and UI code.\n- **Result handling:** Use @designer's specifications and review findings as input for @fixer.",
+        "permission": {
+          "*": "deny",
+          "read": "allow",
+          "glob": "allow",
+          "grep": "allow",
+          "list": "allow",
+          "lsp": "allow",
+          "codesearch": "allow",
+          "ast_grep_search": "allow",
+          "task": "deny",
+          "question": "deny",
+          "edit": "deny",
+          "write": "deny",
+          "apply_patch": "deny",
+          "bash": "deny",
+          "ast_grep_replace": "deny",
+          "execute": "deny",
+          "webfetch": "deny",
+          "websearch": "deny"
+        }
       },
       "fixer": {
         "model": "opencode-go/deepseek-v4.1-flash",
         "variant": "high",
-        "skills": []
+        "skills": [
+          "simplify",
+          "api-designer",
+          "bash-linux",
+          "bash-pro",
+          "cli-developer",
+          "code-refactoring-refactor-clean",
+          "code-simplifier",
+          "database-design",
+          "database-migrations-migration-observability",
+          "database-migrations-sql-migrations",
+          "devops-engineer",
+          "docker-development",
+          "helm-chart-scaffolding",
+          "k8s-manifest-generator",
+          "k8s-security-policies",
+          "kubernetes-specialist",
+          "linux-shell-scripting",
+          "linux-troubleshooting",
+          "mcp-developer",
+          "modern-python",
+          "monitoring-expert",
+          "network-engineer",
+          "postgres-pro",
+          "python-development-python-scaffold",
+          "python-fastapi-development",
+          "python-packaging",
+          "python-patterns",
+          "python-performance-optimization",
+          "python-pptx-generator",
+          "python-testing-patterns"
+        ],
+        "mcps": [],
+        "orchestratorPrompt": "@fixer\n- Lane: Sole owner of all code and code-adjacent file edits.\n- **Delegate when:** Any feature implementation, bug fix, refactor, test change, build/config edit, dependency wiring, script or CLI code, or frontend/UI implementation is needed.\n- **Policy:** All coding work goes to @fixer; no other agent may edit code. For UI work, give @fixer the @designer specifications and require implementation in code."
       },
       "observer": {
-        "model": "opencode-go/mimo-v2.5",
-        "skills": []
+        "model": "opencode-go/mimo-v2.6-flash",
+        "skills": [],
+        "mcps": []
+      }
+    }
+  },
+  "agents": {
+    "fast-generic": {
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "low",
+      "skills": [
+        "commit",
+        "git-advanced-workflows",
+        "git-cleanup",
+        "git-pr-review",
+        "version-control",
+        "bash-linux",
+        "bash-pro",
+        "linux-shell-scripting",
+        "linux-troubleshooting"
+      ],
+      "mcps": [
+        "github",
+        "gitea-mcp"
+      ],
+      "orchestratorPrompt": "@fast-generic\n- Lane: Bounded shell execution, Git operations, and remote forge management.\n- **Delegate when:** Any shell command, Git operation (status/diff/log/branch/commit/push), GitHub/Gitea issue, pull request, label, milestone, or repository metadata work, or mechanical validation (lint/typecheck/test/build) is needed.\n- **Avoid:** Code or documentation edits, architecture/design decisions, debugging strategy, or destructive history operations unless the user explicitly requested that exact operation.\n- **Policy:** All Git and forge actions are handled only by @fast-generic; never run Git or shell commands directly.",
+      "permission": {
+        "*": "deny",
+        "read": "allow",
+        "glob": "allow",
+        "grep": "allow",
+        "bash": "allow",
+        "github_*": "allow",
+        "gitea-mcp_*": "allow",
+        "edit": "deny",
+        "write": "deny",
+        "apply_patch": "deny",
+        "ast_grep_replace": "deny",
+        "task": "deny",
+        "question": "deny",
+        "webfetch": "deny",
+        "websearch": "deny",
+        "execute": "deny"
+      }
+    },
+    "documenter": {
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "variant": "high",
+      "skills": [
+        "code-documenter",
+        "diagram-design"
+      ],
+      "mcps": [],
+      "orchestratorPrompt": "@documenter\n- Lane: Source-grounded documentation maintenance and documentation-only edits.\n- **Delegate when:** READMEs, guides, reference/API docs, changelogs, migration guides, docs navigation, links, cross-document reconciliation, or documentation diagrams need changes.\n- **Avoid:** Application source, tests, configuration, generated artifacts, runtime behavior, or source comments/docstrings; route code comments/docstrings inside source files to @fixer.\n- **Policy:** All documentation work is owned by @documenter; never edit documentation directly.",
+      "permission": {
+        "*": "deny",
+        "read": "allow",
+        "glob": "allow",
+        "grep": "allow",
+        "ast_grep_search": "allow",
+        "edit": "allow",
+        "write": "allow",
+        "apply_patch": "allow",
+        "bash": "deny",
+        "ast_grep_replace": "deny",
+        "task": "deny",
+        "question": "deny",
+        "webfetch": "deny",
+        "websearch": "deny",
+        "execute": "deny"
       }
     }
   },
