@@ -6,7 +6,9 @@
     },
     "automations": false,
     "plugins": [
-        
+        {
+            "package": "oh-my-opencode-slim@latest"
+        }
     ],
     "mcp": {
         "servers": {
