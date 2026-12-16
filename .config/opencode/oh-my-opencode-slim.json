@@ -4,8 +4,16 @@
   "presets": {
     "opencode-go": {
       "orchestrator": {
-        "model": "opencode-go/glm-5.3",
-        "variant": "high",
+        "model": [
+          {
+            "id": "zai-coding-plan/glm-5.4",
+            "variant": "high"
+          },
+          {
+            "id": "opencode-go/glm-5.3",
+            "variant": "high"
+          }
+        ],
         "skills": [
           "codemap",
           "clonedeps",
@@ -42,8 +50,16 @@
         }
       },
       "oracle": {
-        "model": "opencode-go/glm-5.3",
-        "variant": "max",
+        "model": [
+          {
+            "id": "zai-coding-plan/glm-5.4",
+            "variant": "max"
+          },
+          {
+            "id": "opencode-go/glm-5.3",
+            "variant": "max"
+          }
+        ],
         "skills": [
           "simplify",
           "code-simplifier",
@@ -73,8 +89,16 @@
         ]
       },
       "designer": {
-        "model": "opencode-go/glm-5.3-flash",
-        "variant": "high",
+        "model": [
+          {
+            "id": "zai-coding-plan/glm-5.3-flash",
+            "variant": "high"
+          },
+          {
+            "id": "opencode-go/glm-5.3-flash",
+            "variant": "high"
+          }
+        ],
         "skills": [],
         "mcps": [],
         "orchestratorPrompt": "@designer\n- Lane: UI/UX direction, design specifications, usability, responsiveness, and visual-quality review.\n- **Delegate when:** Design guidance, component/layout/token specs, UX critique, or visual QA is needed.\n- **Avoid:** Code or file edits; @fixer exclusively implements all code changes, including frontend and UI code.\n- **Result handling:** Use @designer's specifications and review findings as input for @fixer.",
