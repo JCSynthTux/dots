@@ -12,6 +12,8 @@ brew "fluxcd"
 cask "helium-browser"
 cask "font-jetbrains-mono-nerd-font"
 
+tap "oven-sh/bun"
+
 flatpak "com.bitwarden.desktop"
 flatpak "io.mpv.Mpv"
 flatpak "com.vscodium.codium"
