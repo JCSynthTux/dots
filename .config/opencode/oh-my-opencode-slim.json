@@ -13,10 +13,6 @@
           {
             "id": "zai-coding-plan/glm-5.4",
             "variant": "high"
-          },
-          {
-            "id": "opencode-go/glm-5.3",
-            "variant": "high"
           }
         ],
         "skills": [
@@ -57,10 +53,6 @@
         "model": [
           {
             "id": "zai-coding-plan/glm-5.4",
-            "variant": "max"
-          },
-          {
-            "id": "opencode-go/glm-5.3",
             "variant": "max"
           }
         ],
@@ -153,10 +145,6 @@
         "model": [
           {
             "id": "zai-coding-plan/glm-5.3-flash",
-            "variant": "high"
-          },
-          {
-            "id": "opencode-go/glm-5.3-flash",
             "variant": "high"
           }
         ],
