@@ -20,7 +20,6 @@
           }
         ],
         "skills": [
-          "codemap",
           "clonedeps",
           "deepwork",
           "verification-planning",
@@ -34,16 +33,16 @@
         "mcps": [],
         "permission": {
           "*": "deny",
-          "read": "allow",
-          "glob": "allow",
-          "grep": "allow",
-          "list": "allow",
-          "lsp": "allow",
-          "codesearch": "allow",
-          "ast_grep_search": "allow",
           "task": "allow",
           "question": "allow",
           "todowrite": "allow",
+          "read": "deny",
+          "glob": "deny",
+          "grep": "deny",
+          "list": "deny",
+          "lsp": "deny",
+          "codesearch": "deny",
+          "ast_grep_search": "deny",
           "edit": "deny",
           "write": "deny",
           "apply_patch": "deny",
@@ -75,23 +74,80 @@
           "database-design",
           "database-migrations-sql-migrations",
           "postgres-pro",
-          "cloud-cost-optimization",
-          "grafana-metrics"
+          "cloud-cost-optimization"
         ],
-        "mcps": [
-          "k8s",
-          "grafana"
-        ]
+        "mcps": [],
+        "permission": {
+          "*": "deny",
+          "read": "deny",
+          "glob": "deny",
+          "grep": "deny",
+          "list": "deny",
+          "lsp": "deny",
+          "codesearch": "deny",
+          "ast_grep_search": "deny",
+          "edit": "deny",
+          "write": "deny",
+          "apply_patch": "deny",
+          "bash": "deny",
+          "ast_grep_replace": "deny",
+          "execute": "deny",
+          "task": "deny",
+          "question": "deny",
+          "todowrite": "deny",
+          "webfetch": "deny",
+          "websearch": "deny"
+        }
       },
       "explorer": {
         "model": "opencode-go/hy4-flash",
         "variant": "high",
-        "skills": [],
+        "skills": [
+          "grafana-metrics",
+          "codemap"
+        ],
         "mcps": [
           "context7",
           "gh_grep",
-          "searxng"
-        ]
+          "searxng",
+          "k8s",
+          "grafana"
+        ],
+        "permission": {
+          "*": "deny",
+          "external_directory": "ask",
+          "read": {
+            "*": "allow",
+            "*.env": "ask",
+            "*.env.*": "ask",
+            "*.env.example": "allow"
+          },
+          "glob": "allow",
+          "grep": "allow",
+          "list": "allow",
+          "lsp": "allow",
+          "codesearch": "allow",
+          "ast_grep_search": "allow",
+          "webfetch": "allow",
+          "searxng_*": "allow",
+          "context7_*": "allow",
+          "gh_grep_*": "allow",
+          "k8s_*": "allow",
+          "grafana_*": "allow",
+          "edit": "deny",
+          "write": "deny",
+          "apply_patch": "deny",
+          "bash": "deny",
+          "ast_grep_replace": "deny",
+          "execute": "deny",
+          "question": "deny",
+          "websearch": "deny",
+          "grafana_grafana_api_request": "deny",
+          "grafana_alerting_manage_routing": "deny",
+          "grafana_query_sql": "deny",
+          "grafana_query_datasource": "deny",
+          "grafana_query_influxdb": "deny"
+        }
       },
       "designer": {
         "model": [
