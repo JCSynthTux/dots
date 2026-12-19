@@ -12,7 +12,7 @@
         "model": [
           {
             "id": "zai-coding-plan/glm-5.4",
-            "variant": "high"
+            "variant": "low"
           }
         ],
         "skills": [
@@ -50,7 +50,7 @@
         "model": [
           {
             "id": "zai-coding-plan/glm-5.4",
-            "variant": "max"
+            "variant": "high"
           }
         ],
         "skills": [
