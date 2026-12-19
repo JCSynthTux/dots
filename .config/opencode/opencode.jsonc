@@ -4,6 +4,12 @@
     "experimental": {
         "subagent_depth": 2
     },
+    "compaction": {
+        "auto": true,
+        "background": false,
+        "keep": { "tokens": 8000 },
+        "buffer": "20%"
+    },
     "automations": false,
     "plugins": [
         "oh-my-opencode-slim"

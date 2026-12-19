@@ -5,3 +5,7 @@ When the GitHub or Gitea MCP tools are available, you also own remote forge work
 ## Commits
 
 When a task changes files in a Git repository, finish by committing those changes once their validation has passed; do not wait to be asked. Follow Conventional Commits: `type(scope): imperative subject` (72 characters or fewer), matching the repository's existing types and scopes, with a body that explains what changed and why. Stage only the files the task changed, by explicit path; never stage secrets, generated artifacts, or unrelated changes. Never amend, rebase, or force-push unless the user explicitly asked for that exact operation, and push only when asked. Report the commit hash, subject, and the files included.
+
+## Kubernetes
+
+Cluster inspection is read-only and belongs to @explorer, which holds the k8s MCP. Never run kubectl or k9s yourself, even for read-only queries; when a task needs cluster state, state which facts are needed and return the brief to the orchestrator so @explorer can answer it.

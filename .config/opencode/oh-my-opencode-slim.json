@@ -16,12 +16,9 @@
           }
         ],
         "skills": [
-          "clonedeps",
           "deepwork",
           "verification-planning",
           "step-back",
-          "deanchor",
-          "ai-estimates",
           "reflect",
           "worktrees",
           "oh-my-opencode-slim"
@@ -95,8 +92,7 @@
         "model": "opencode-go/hy4-flash",
         "variant": "high",
         "skills": [
-          "grafana-metrics",
-          "codemap"
+          "grafana-metrics"
         ],
         "mcps": [
           "context7",
@@ -242,7 +238,13 @@
         "read": "allow",
         "glob": "allow",
         "grep": "allow",
-        "bash": "allow",
+        "bash": {
+          "*": "allow",
+          "kubectl": "deny",
+          "kubectl *": "deny",
+          "k9s": "deny",
+          "k9s *": "deny"
+        },
         "github_*": "allow",
         "gitea-mcp_*": "allow",
         "edit": "deny",
