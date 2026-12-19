@@ -6,7 +6,8 @@
     },
     "automations": false,
     "plugins": [
-        "oh-my-opencode-slim"
+        "oh-my-opencode-slim",
+        "opencode-wakelock"
     ],
     "mcp": {
         "servers": {
