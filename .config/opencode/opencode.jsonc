@@ -60,5 +60,14 @@
             }
         }
     },
-    "lsp": true
+    "lsp": true,
+    "tool_output": {
+        "max_lines": 600,
+        "max_bytes": 20480
+    },
+    "agents": {
+        "compaction": {
+            "model": "opencode-go/hy4-flash"
+        }
+    }
 }

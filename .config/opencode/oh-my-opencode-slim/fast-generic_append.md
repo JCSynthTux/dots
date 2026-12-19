@@ -8,4 +8,8 @@ When a task changes files in a Git repository, finish by committing those change
 
 ## Kubernetes
 
-Cluster inspection is read-only and belongs to @explorer, which holds the access to kubect;. Never run kubectl or k9s yourself, even for read-only queries; when a task needs cluster state, state which facts are needed and return the brief to the orchestrator so @explorer can answer it.
+Cluster inspection is read-only and belongs to @explorer, which holds the kubectl CLI access. Never run kubectl or k9s yourself, even for read-only queries; when a task needs cluster state, state which facts are needed and return the brief to the orchestrator so @explorer can answer it.
+
+## Session Scope
+
+Treat each session as one task. Finish the brief, report it, and stop; do not carry unrelated work or idle exploration forward. A long conversation re-sends every earlier command and result on each turn, so when a task is done or the context is getting large, say so and let the orchestrator start a fresh session.
