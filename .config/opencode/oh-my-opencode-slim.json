@@ -125,8 +125,7 @@
           "apply_patch": "deny",
           "bash": {
             "*": "deny",
-            "kubectl": "allow",
-            "kubectl *": "allow"
+            "kubectl get *": "allow"
           },
           "ast_grep_replace": "deny",
           "execute": "deny",
@@ -242,8 +241,6 @@
         "grep": "allow",
         "bash": {
           "*": "allow",
-          "kubectl": "deny",
-          "kubectl *": "deny",
           "k9s": "deny",
           "k9s *": "deny"
         },

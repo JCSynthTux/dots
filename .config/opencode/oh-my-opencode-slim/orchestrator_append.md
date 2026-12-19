@@ -11,7 +11,7 @@
 ## Retrieval Routing
 
 - You have no read or search tools. All file reading, repo exploration, web search, Grafana metrics, Kubernetes queries, and library-docs lookups go to @explorer; one brief may carry several related questions.
-- Kubernetes state comes from @explorer's read-only kubectl CLI: never brief @fast-generic to run kubectl or k9s.
+- Kubernetes reads come from @explorer (`kubectl get` only). Route every other kubectl operation (apply, delete, exec, patch, scale, rollout) to @fast-generic only when the user explicitly asked for that exact operation; never use k9s.
 - Write self-contained briefs: exact paths, globs and line hints, selectors or PromQL, the decision the answer supports, and the output shape and size you expect (e.g. "table, at most 200 words, path:line references").
 - Pass digests, never raw dumps: forward @explorer findings to @oracle, @fixer, or @designer as the relevant excerpt plus its references.
 - @oracle is decision-only and has no tools to gather evidence. Attach the @explorer digest and any decisive code excerpts (40 lines or fewer each) to its brief; if it returns an evidence request, fetch it via @explorer and re-brief.

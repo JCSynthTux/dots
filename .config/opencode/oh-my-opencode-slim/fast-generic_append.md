@@ -8,7 +8,7 @@ When a task changes files in a Git repository, finish by committing those change
 
 ## Kubernetes
 
-Cluster inspection is read-only and belongs to @explorer, which holds the kubectl CLI access. Never run kubectl or k9s yourself, even for read-only queries; when a task needs cluster state, state which facts are needed and return the brief to the orchestrator so @explorer can answer it.
+Read-only inspection (`kubectl get`) belongs to @explorer; when a task only needs to read cluster state, state which facts are needed and return the brief to the orchestrator so @explorer can answer it. You may run every other kubectl operation (apply, create, delete, patch, scale, rollout, exec, port-forward, ...) when the brief explicitly requests that exact operation, and you must confirm destructive operations against the current state first. Never run k9s.
 
 ## Session Scope
 
