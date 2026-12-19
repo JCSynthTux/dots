@@ -98,7 +98,6 @@
           "context7",
           "gh_grep",
           "searxng",
-          "k8s",
           "grafana"
         ],
         "permission": {
@@ -120,12 +119,15 @@
           "searxng_*": "allow",
           "context7_*": "allow",
           "gh_grep_*": "allow",
-          "k8s_*": "allow",
           "grafana_*": "allow",
           "edit": "deny",
           "write": "deny",
           "apply_patch": "deny",
-          "bash": "deny",
+          "bash": {
+            "*": "deny",
+            "kubectl": "allow",
+            "kubectl *": "allow"
+          },
           "ast_grep_replace": "deny",
           "execute": "deny",
           "question": "deny",

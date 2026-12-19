@@ -10,20 +10,6 @@
     ],
     "mcp": {
         "servers": {
-            "k8s": {
-                "type": "local",
-                "command": [
-                    "npx",
-                    "-y",
-                    "@dockndevai/mcp-kubernetes@0.4.1"
-                ],
-                "environment": {
-                    "KUBECONFIG_PATH": "{env:KUBECONFIG}",
-                    "K8S_MODE": "read-only",
-                    "NODE_EXTRA_CA_CERTS": "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem"
-                },
-                "disabled": false
-            },
             "searxng": {
                 "type": "local",
                 "command": [
