@@ -259,7 +259,7 @@
     },
     "documenter": {
       "model": "opencode-go/hy4-flash",
-      "variant": "low",
+      "variant": "high",
       "skills": [
         "code-documenter",
         "diagram-design"
