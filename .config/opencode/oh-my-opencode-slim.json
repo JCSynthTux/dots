@@ -259,8 +259,8 @@
       }
     },
     "documenter": {
-      "model": "opencode-go/deepseek-v4.1-flash",
-      "variant": "high",
+      "model": "opencode-go/hy4-flash",
+      "variant": "low",
       "skills": [
         "code-documenter",
         "diagram-design"
